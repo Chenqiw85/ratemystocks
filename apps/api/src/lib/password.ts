@@ -1,0 +1,7 @@
+// @ts-ignore bcryptjs does not ship bundled TypeScript declarations in this workspace.
+import bcrypt from "bcryptjs";
+
+export const hashPassword = (password: string) => bcrypt.hash(password, 10);
+
+export const verifyPassword = (password: string, passwordHash: string) =>
+  bcrypt.compare(password, passwordHash);
