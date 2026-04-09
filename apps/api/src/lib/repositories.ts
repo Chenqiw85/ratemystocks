@@ -1,0 +1,45 @@
+export type UserRecord = {
+  id: string;
+  email: string;
+  displayName: string;
+  passwordHash: string;
+  preferredLanguage: "en" | "zh-CN";
+};
+
+export type StockRecord = {
+  id: string;
+  ticker: string;
+  exchange: "SSE" | "SZSE";
+  nameZh: string;
+  nameEn?: string;
+  averageScore: number;
+  ratingCount: number;
+};
+
+export type ReviewRecord = {
+  id: string;
+  stockId: string;
+  userId: string;
+  score: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AppRepositories = {
+  users: {
+    findByEmail(email: string): Promise<UserRecord | null>;
+    findById(id: string): Promise<UserRecord | null>;
+    create(input: Omit<UserRecord, "id">): Promise<UserRecord>;
+  };
+  stocks: {
+    upsertMany(
+      rows: Array<Omit<StockRecord, "id" | "averageScore" | "ratingCount">>
+    ): Promise<void>;
+    search(query: string): Promise<StockRecord[]>;
+    findByTicker(ticker: string): Promise<StockRecord | null>;
+  };
+  reviews: {
+    listByStock(stockId: string): Promise<ReviewRecord[]>;
+  };
+};

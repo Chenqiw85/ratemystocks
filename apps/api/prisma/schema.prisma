@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Exchange {
+  SSE
+  SZSE
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  displayName       String
+  passwordHash      String
+  preferredLanguage String   @default("zh-CN")
+  reviews           Review[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Stock {
+  id           String    @id @default(cuid())
+  ticker       String    @unique
+  exchange     Exchange
+  nameZh       String
+  nameEn       String?
+  averageScore Decimal   @default(0) @db.Decimal(3, 1)
+  ratingCount  Int       @default(0)
+  isActive     Boolean   @default(true)
+  reviews      Review[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  score     Decimal  @db.Decimal(3, 1)
+  comment   String   @db.VarChar(280)
+  userId    String
+  stockId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, stockId])
+}
