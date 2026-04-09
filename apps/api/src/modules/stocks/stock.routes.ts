@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { stockSearchQuerySchema } from "@ratemystocks/contracts";
 import { ZodError } from "zod";
 import { createStockService } from "./stock.service.js";
 
@@ -16,11 +17,15 @@ export const registerStockRoutes = async (app: FastifyInstance) => {
   app.get("/api/home", async () => stockService.listHome());
 
   app.get("/api/stocks/search", async (request, reply) => {
+    let query: string;
+
     try {
-      return await stockService.search(request.query);
+      ({ q: query } = stockSearchQuerySchema.parse(request.query));
     } catch (error) {
       return sendBadRequest(reply, error);
     }
+
+    return stockService.search(query);
   });
 
   app.get("/api/stocks/:ticker", async (request, reply) => {

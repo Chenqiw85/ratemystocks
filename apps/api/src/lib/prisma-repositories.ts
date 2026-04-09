@@ -1,7 +1,7 @@
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient, type Review, type Stock, type User } from "@prisma/client";
 import type { AppRepositories, ReviewRecord, StockRecord, UserRecord } from "./repositories.js";
 
-const mapUser = (user: Awaited<ReturnType<PrismaClient["user"]["findUnique"]>>) => {
+const mapUser = (user: User | null): UserRecord | null => {
   if (!user) {
     return null;
   }
@@ -15,7 +15,7 @@ const mapUser = (user: Awaited<ReturnType<PrismaClient["user"]["findUnique"]>>) 
   };
 };
 
-const mapStock = (stock: Awaited<ReturnType<PrismaClient["stock"]["findUnique"]>>) => {
+const mapStock = (stock: Stock | null): StockRecord | null => {
   if (!stock) {
     return null;
   }
@@ -23,7 +23,7 @@ const mapStock = (stock: Awaited<ReturnType<PrismaClient["stock"]["findUnique"]>
   return {
     id: stock.id,
     ticker: stock.ticker,
-    exchange: stock.exchange,
+    exchange: stock.exchange as StockRecord["exchange"],
     nameZh: stock.nameZh,
     nameEn: stock.nameEn ?? undefined,
     averageScore: Number(stock.averageScore),
@@ -32,7 +32,7 @@ const mapStock = (stock: Awaited<ReturnType<PrismaClient["stock"]["findUnique"]>
   };
 };
 
-const mapReview = (review: Awaited<ReturnType<PrismaClient["review"]["findUnique"]>>) => {
+const mapReview = (review: Review | null): ReviewRecord | null => {
   if (!review) {
     return null;
   }
@@ -123,47 +123,56 @@ export const createPrismaRepositories = (db: PrismaClient): AppRepositories => (
         orderBy: { createdAt: "desc" }
       });
 
-      return reviews.map((review): ReviewRecord => ({
-        ...review,
-        score: Number(review.score),
-        createdAt: review.createdAt.toISOString(),
-        updatedAt: review.updatedAt.toISOString()
-      }));
+      return reviews.map((review) => mapReview(review) as ReviewRecord);
     },
-    async upsert(input) {
-      const review = await db.review.upsert({
-        where: {
-          userId_stockId: {
-            userId: input.userId,
-            stockId: input.stockId
-          }
-        },
-        update: {
-          score: input.score,
-          comment: input.comment
-        },
-        create: input
+    async listRecentByStock(stockId, limit) {
+      const reviews = await db.review.findMany({
+        where: { stockId },
+        orderBy: { createdAt: "desc" },
+        take: limit
       });
 
-      const stockReviews = await db.review.findMany({
-        where: { stockId: input.stockId },
+      return reviews.map((review) => mapReview(review) as ReviewRecord);
+    },
+    async listScoresByStock(stockId) {
+      const rows = await db.review.findMany({
+        where: { stockId },
         select: { score: true }
       });
-      const ratingCount = stockReviews.length;
-      const averageScore = ratingCount
-        ? Number(
-            (
-              stockReviews.reduce((sum, current) => sum + Number(current.score), 0) / ratingCount
-            ).toFixed(1)
-          )
-        : 0;
 
-      await db.stock.update({
-        where: { id: input.stockId },
-        data: {
-          averageScore,
-          ratingCount
-        }
+      return rows.map((row) => Number(row.score));
+    },
+    async upsert(input) {
+      const review = await db.$transaction(async (tx: Prisma.TransactionClient) => {
+        const persistedReview = await tx.review.upsert({
+          where: {
+            userId_stockId: {
+              userId: input.userId,
+              stockId: input.stockId
+            }
+          },
+          update: {
+            score: input.score,
+            comment: input.comment
+          },
+          create: input
+        });
+
+        const aggregate = await tx.review.aggregate({
+          where: { stockId: input.stockId },
+          _avg: { score: true },
+          _count: { _all: true }
+        });
+
+        await tx.stock.update({
+          where: { id: input.stockId },
+          data: {
+            averageScore: Number(aggregate._avg.score ?? 0),
+            ratingCount: aggregate._count._all
+          }
+        });
+
+        return persistedReview;
       });
 
       return mapReview(review) as ReviewRecord;

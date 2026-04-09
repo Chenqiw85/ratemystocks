@@ -44,6 +44,8 @@ export type AppRepositories = {
   };
   reviews: {
     listByStock(stockId: string): Promise<ReviewRecord[]>;
+    listRecentByStock(stockId: string, limit: number): Promise<ReviewRecord[]>;
+    listScoresByStock(stockId: string): Promise<number[]>;
     upsert(input: {
       stockId: string;
       userId: string;

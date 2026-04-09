@@ -1,6 +1,5 @@
 import {
   stockDetailSchema,
-  stockSearchQuerySchema,
   stockSummarySchema
 } from "@ratemystocks/contracts";
 import type { AppRepositories } from "../../lib/repositories.js";
@@ -30,20 +29,17 @@ const resolveAuthorNames = async (repositories: AppRepositories, userIds: string
 
 export const createStockService = (repositories: AppRepositories) => ({
   async listHome() {
-    const [topRated, recentlyActive] = await Promise.all([
-      repositories.stocks.listTopRated(),
-      repositories.stocks.listTopRated()
-    ]);
+    const topRated = await repositories.stocks.listTopRated();
+    const summaries = topRated.map((stock) => stockSummarySchema.parse(stock));
 
     return {
-      topRated: topRated.map((stock) => stockSummarySchema.parse(stock)),
-      recentlyActive: recentlyActive.map((stock) => stockSummarySchema.parse(stock))
+      topRated: summaries,
+      recentlyActive: summaries
     };
   },
 
-  async search(input: unknown) {
-    const { q } = stockSearchQuerySchema.parse(input);
-    const stocks = await repositories.stocks.search(q);
+  async search(query: string) {
+    const stocks = await repositories.stocks.search(query);
 
     return stocks.map((stock) => stockSummarySchema.parse(stock));
   },
@@ -55,16 +51,19 @@ export const createStockService = (repositories: AppRepositories) => ({
       throw new Error("Stock not found");
     }
 
-    const reviews = await repositories.reviews.listByStock(stock.id);
+    const [scores, recentReviews] = await Promise.all([
+      repositories.reviews.listScoresByStock(stock.id),
+      repositories.reviews.listRecentByStock(stock.id, 10)
+    ]);
     const authorNames = await resolveAuthorNames(
       repositories,
-      reviews.map((review) => review.userId)
+      recentReviews.map((review) => review.userId)
     );
 
     return stockDetailSchema.parse({
       ...stock,
-      distribution: buildDistribution(reviews.map((review) => review.score)),
-      recentReviews: reviews.slice(0, 10).map((review) => ({
+      distribution: buildDistribution(scores),
+      recentReviews: recentReviews.map((review) => ({
         id: review.id,
         score: review.score,
         comment: review.comment,

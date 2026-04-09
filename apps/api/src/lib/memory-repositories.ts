@@ -105,6 +105,17 @@ export const createMemoryRepositories = (): AppRepositories => {
           .filter((review) => review.stockId === stockId)
           .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
       },
+      async listRecentByStock(stockId, limit) {
+        return reviews
+          .filter((review) => review.stockId === stockId)
+          .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+          .slice(0, limit);
+      },
+      async listScoresByStock(stockId) {
+        return reviews
+          .filter((review) => review.stockId === stockId)
+          .map((review) => review.score);
+      },
       async upsert(input) {
         const now = new Date().toISOString();
         const existing = reviews.find(
