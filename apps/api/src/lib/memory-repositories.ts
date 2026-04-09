@@ -6,6 +6,24 @@ export const createMemoryRepositories = (): AppRepositories => {
   const stocks: StockRecord[] = [];
   const reviews: ReviewRecord[] = [];
 
+  const recomputeAggregate = (stockId: string) => {
+    const stockReviews = reviews.filter((review) => review.stockId === stockId);
+    const stock = stocks.find((item) => item.id === stockId);
+
+    if (!stock) {
+      return;
+    }
+
+    stock.ratingCount = stockReviews.length;
+    stock.averageScore = stockReviews.length
+      ? Number(
+          (
+            stockReviews.reduce((sum, review) => sum + review.score, 0) / stockReviews.length
+          ).toFixed(1)
+        )
+      : 0;
+  };
+
   return {
     users: {
       async findByEmail(email) {
@@ -43,20 +61,74 @@ export const createMemoryRepositories = (): AppRepositories => {
       },
       async search(query) {
         const lowered = query.toLowerCase();
-        return stocks.filter(
-          (stock) =>
-            stock.ticker.includes(query) ||
-            stock.nameZh.includes(query) ||
-            stock.nameEn?.toLowerCase().includes(lowered)
-        );
+        return stocks
+          .filter((stock) => stock.isActive)
+          .filter(
+            (stock) =>
+              stock.ticker.includes(query) ||
+              stock.nameZh.includes(query) ||
+              stock.nameEn?.toLowerCase().includes(lowered)
+          );
       },
       async findByTicker(ticker) {
-        return stocks.find((stock) => stock.ticker === ticker) ?? null;
+        return stocks.find((stock) => stock.ticker === ticker && stock.isActive) ?? null;
+      },
+      async listTopRated() {
+        return [...stocks]
+          .filter((stock) => stock.isActive)
+          .sort((left, right) => {
+            if (right.averageScore !== left.averageScore) {
+              return right.averageScore - left.averageScore;
+            }
+
+            if (right.ratingCount !== left.ratingCount) {
+              return right.ratingCount - left.ratingCount;
+            }
+
+            return left.ticker.localeCompare(right.ticker);
+          })
+          .slice(0, 8);
+      },
+      async updateAggregate(stockId, averageScore, ratingCount) {
+        const stock = stocks.find((item) => item.id === stockId);
+        if (!stock) {
+          return;
+        }
+
+        stock.averageScore = averageScore;
+        stock.ratingCount = ratingCount;
       }
     },
     reviews: {
       async listByStock(stockId) {
-        return reviews.filter((review) => review.stockId === stockId);
+        return reviews
+          .filter((review) => review.stockId === stockId)
+          .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+      },
+      async upsert(input) {
+        const now = new Date().toISOString();
+        const existing = reviews.find(
+          (review) => review.stockId === input.stockId && review.userId === input.userId
+        );
+
+        if (existing) {
+          existing.score = input.score;
+          existing.comment = input.comment;
+          existing.updatedAt = now;
+          recomputeAggregate(input.stockId);
+          return existing;
+        }
+
+        const review: ReviewRecord = {
+          id: randomUUID(),
+          createdAt: now,
+          updatedAt: now,
+          ...input
+        };
+
+        reviews.push(review);
+        recomputeAggregate(input.stockId);
+        return review;
       }
     }
   };

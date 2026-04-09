@@ -39,8 +39,16 @@ export type AppRepositories = {
     ): Promise<void>;
     search(query: string): Promise<StockRecord[]>;
     findByTicker(ticker: string): Promise<StockRecord | null>;
+    listTopRated(): Promise<StockRecord[]>;
+    updateAggregate(stockId: string, averageScore: number, ratingCount: number): Promise<void>;
   };
   reviews: {
     listByStock(stockId: string): Promise<ReviewRecord[]>;
+    upsert(input: {
+      stockId: string;
+      userId: string;
+      score: number;
+      comment: string;
+    }): Promise<ReviewRecord>;
   };
 };

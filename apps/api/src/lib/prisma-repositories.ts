@@ -32,6 +32,22 @@ const mapStock = (stock: Awaited<ReturnType<PrismaClient["stock"]["findUnique"]>
   };
 };
 
+const mapReview = (review: Awaited<ReturnType<PrismaClient["review"]["findUnique"]>>) => {
+  if (!review) {
+    return null;
+  }
+
+  return {
+    id: review.id,
+    stockId: review.stockId,
+    userId: review.userId,
+    score: Number(review.score),
+    comment: review.comment,
+    createdAt: review.createdAt.toISOString(),
+    updatedAt: review.updatedAt.toISOString()
+  };
+};
+
 export const createPrismaRepositories = (db: PrismaClient): AppRepositories => ({
   users: {
     async findByEmail(email) {
@@ -51,27 +67,53 @@ export const createPrismaRepositories = (db: PrismaClient): AppRepositories => (
       for (const row of rows) {
         await db.stock.upsert({
           where: { ticker: row.ticker },
-          update: row,
-          create: row
+          update: {
+            ...row,
+            isActive: true
+          },
+          create: {
+            ...row,
+            isActive: true
+          }
         });
       }
     },
     async search(query) {
       const stocks = await db.stock.findMany({
         where: {
+          isActive: true,
           OR: [
             { ticker: { contains: query } },
             { nameZh: { contains: query } },
             { nameEn: { contains: query, mode: "insensitive" } }
           ]
         },
+        orderBy: [{ ratingCount: "desc" }, { ticker: "asc" }],
         take: 20
       });
 
       return stocks.map((stock) => mapStock(stock) as StockRecord);
     },
     async findByTicker(ticker) {
-      return mapStock(await db.stock.findUnique({ where: { ticker } }));
+      return mapStock(await db.stock.findFirst({ where: { ticker, isActive: true } }));
+    },
+    async listTopRated() {
+      const stocks = await db.stock.findMany({
+        where: { isActive: true },
+        orderBy: [{ averageScore: "desc" }, { ratingCount: "desc" }, { ticker: "asc" }],
+        take: 8
+      });
+
+      return stocks.map((stock) => mapStock(stock) as StockRecord);
+    },
+    async updateAggregate(stockId, averageScore, ratingCount) {
+      await db.stock.update({
+        where: { id: stockId },
+        data: {
+          averageScore,
+          ratingCount
+        }
+      });
     }
   },
   reviews: {
@@ -87,6 +129,44 @@ export const createPrismaRepositories = (db: PrismaClient): AppRepositories => (
         createdAt: review.createdAt.toISOString(),
         updatedAt: review.updatedAt.toISOString()
       }));
+    },
+    async upsert(input) {
+      const review = await db.review.upsert({
+        where: {
+          userId_stockId: {
+            userId: input.userId,
+            stockId: input.stockId
+          }
+        },
+        update: {
+          score: input.score,
+          comment: input.comment
+        },
+        create: input
+      });
+
+      const stockReviews = await db.review.findMany({
+        where: { stockId: input.stockId },
+        select: { score: true }
+      });
+      const ratingCount = stockReviews.length;
+      const averageScore = ratingCount
+        ? Number(
+            (
+              stockReviews.reduce((sum, current) => sum + Number(current.score), 0) / ratingCount
+            ).toFixed(1)
+          )
+        : 0;
+
+      await db.stock.update({
+        where: { id: input.stockId },
+        data: {
+          averageScore,
+          ratingCount
+        }
+      });
+
+      return mapReview(review) as ReviewRecord;
     }
   }
 });
