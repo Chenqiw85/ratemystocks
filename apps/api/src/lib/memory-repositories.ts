@@ -28,6 +28,7 @@ export const createMemoryRepositories = (): AppRepositories => {
             existing.exchange = row.exchange;
             existing.nameZh = row.nameZh;
             existing.nameEn = row.nameEn;
+            existing.isActive = true;
             continue;
           }
 
@@ -35,6 +36,7 @@ export const createMemoryRepositories = (): AppRepositories => {
             id: randomUUID(),
             averageScore: 0,
             ratingCount: 0,
+            isActive: true,
             ...row
           });
         }

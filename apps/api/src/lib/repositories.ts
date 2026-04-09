@@ -14,6 +14,7 @@ export type StockRecord = {
   nameEn?: string;
   averageScore: number;
   ratingCount: number;
+  isActive: boolean;
 };
 
 export type ReviewRecord = {
@@ -34,7 +35,7 @@ export type AppRepositories = {
   };
   stocks: {
     upsertMany(
-      rows: Array<Omit<StockRecord, "id" | "averageScore" | "ratingCount">>
+      rows: Array<Omit<StockRecord, "id" | "averageScore" | "ratingCount" | "isActive">>
     ): Promise<void>;
     search(query: string): Promise<StockRecord[]>;
     findByTicker(ticker: string): Promise<StockRecord | null>;

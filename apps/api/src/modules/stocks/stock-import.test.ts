@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeStockCsvRow } from "./stock-import.js";
+import { normalizeStockCsvRow, parseStockCsv } from "./stock-import.js";
 
 describe("normalizeStockCsvRow", () => {
   it("normalizes mainland stock rows", () => {
@@ -27,5 +27,13 @@ describe("normalizeStockCsvRow", () => {
         nameEn: "Tencent"
       })
     ).toThrow(/SSE or SZSE/);
+  });
+
+  it("rejects rows with empty Chinese names when parsing csv", () => {
+    expect(() =>
+      parseStockCsv(
+        "ticker,exchange,nameZh,nameEn\n600519,SSE,   ,Kweichow Moutai\n"
+      )
+    ).toThrow(/nameZh/);
   });
 });

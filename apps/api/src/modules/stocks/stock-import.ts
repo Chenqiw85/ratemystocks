@@ -21,10 +21,15 @@ export const normalizeStockCsvRow = (row: StockCsvRow) => {
     throw new Error("Ticker must be a 6-digit mainland stock code");
   }
 
+  const nameZh = row.nameZh.trim();
+  if (!nameZh) {
+    throw new Error("nameZh must not be empty");
+  }
+
   return {
     ticker,
     exchange: exchange as "SSE" | "SZSE",
-    nameZh: row.nameZh.trim(),
+    nameZh,
     nameEn: row.nameEn?.trim() || undefined
   };
 };
