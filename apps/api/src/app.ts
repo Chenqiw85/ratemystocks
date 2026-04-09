@@ -1,5 +1,6 @@
 import cors from "@fastify/cors";
 import Fastify from "fastify";
+import { env } from "./lib/env.js";
 import type { AppRepositories } from "./lib/repositories.js";
 import { createMemoryRepositories } from "./lib/memory-repositories.js";
 import { registerSession } from "./lib/session.js";
@@ -20,7 +21,7 @@ export const buildApp = ({ repositories = createMemoryRepositories() }: BuildApp
 
   app.decorate("repositories", repositories);
   app.register(cors, {
-    origin: true,
+    origin: env.CLIENT_ORIGIN,
     credentials: true
   });
 
