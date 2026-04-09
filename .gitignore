@@ -1,1 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.DS_Store
 .worktrees/
+playwright-report/
+test-results/
+apps/api/generated/
