@@ -27,11 +27,21 @@ export type ReviewRecord = {
   updatedAt: string;
 };
 
+export type UserProfileReview = {
+  id: string;
+  ticker: string;
+  stockNameZh: string;
+  score: number;
+  comment: string;
+  updatedAt: string;
+};
+
 export type AppRepositories = {
   users: {
     findByEmail(email: string): Promise<UserRecord | null>;
     findById(id: string): Promise<UserRecord | null>;
     create(input: Omit<UserRecord, "id">): Promise<UserRecord>;
+    listReviews(userId: string): Promise<UserProfileReview[]>;
   };
   stocks: {
     upsertMany(
@@ -52,5 +62,6 @@ export type AppRepositories = {
       score: number;
       comment: string;
     }): Promise<ReviewRecord>;
+    findByStockAndUser(stockId: string, userId: string): Promise<ReviewRecord | null>;
   };
 };

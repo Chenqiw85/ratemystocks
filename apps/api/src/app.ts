@@ -5,7 +5,9 @@ import type { AppRepositories } from "./lib/repositories.js";
 import { createMemoryRepositories } from "./lib/memory-repositories.js";
 import { registerSession } from "./lib/session.js";
 import { registerAuthRoutes } from "./modules/auth/auth.routes.js";
+import { registerReviewRoutes } from "./modules/reviews/review.routes.js";
 import { registerStockRoutes } from "./modules/stocks/stock.routes.js";
+import { registerUserRoutes } from "./modules/users/user.routes.js";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -32,6 +34,8 @@ export const buildApp = ({ repositories = createMemoryRepositories() }: BuildApp
     await registerSession(scopedApp);
     await registerAuthRoutes(scopedApp);
     await registerStockRoutes(scopedApp);
+    await registerReviewRoutes(scopedApp);
+    await registerUserRoutes(scopedApp);
   });
 
   return app;

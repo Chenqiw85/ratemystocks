@@ -1,0 +1,23 @@
+export const zhCN = {
+  appName: "为中国 A 股评分",
+  tagline: "查看社区对中国大陆 A 股的评分",
+  searchPlaceholder: "按股票代码或公司名称搜索",
+  searchAction: "搜索",
+  topRated: "高分股票",
+  recentlyActive: "最近活跃",
+  signInToRate: "登录后即可评分",
+  login: "登录",
+  signup: "注册",
+  profile: "我的评分",
+  score: "评分",
+  comment: "简评",
+  saveRating: "保存评分",
+  saved: "已保存",
+  email: "邮箱",
+  password: "密码",
+  displayName: "昵称",
+  ratingsLabel: "条评分",
+  searchResults: "搜索结果",
+  recentReviews: "最新评论",
+  loading: "加载中..."
+};

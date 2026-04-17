@@ -1,0 +1,23 @@
+export const en = {
+  appName: "Rate My Stocks",
+  tagline: "Community ratings for mainland China A-shares",
+  searchPlaceholder: "Search by ticker or company name",
+  searchAction: "Search",
+  topRated: "Top Rated",
+  recentlyActive: "Recently Active",
+  signInToRate: "Sign in to post your rating",
+  login: "Log In",
+  signup: "Sign Up",
+  profile: "My Ratings",
+  score: "Score",
+  comment: "Comment",
+  saveRating: "Save Rating",
+  saved: "Saved",
+  email: "Email",
+  password: "Password",
+  displayName: "Name",
+  ratingsLabel: "ratings",
+  searchResults: "Search Results",
+  recentReviews: "Recent Reviews",
+  loading: "Loading..."
+};

@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { AppRepositories, ReviewRecord, StockRecord, UserRecord } from "./repositories.js";
+import type {
+  AppRepositories,
+  ReviewRecord,
+  StockRecord,
+  UserProfileReview,
+  UserRecord
+} from "./repositories.js";
 
 export const createMemoryRepositories = (): AppRepositories => {
   const users: UserRecord[] = [];
@@ -36,6 +42,27 @@ export const createMemoryRepositories = (): AppRepositories => {
         const user = { id: randomUUID(), ...input };
         users.push(user);
         return user;
+      },
+      async listReviews(userId) {
+        return reviews
+          .filter((review) => review.userId === userId)
+          .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+          .map((review): UserProfileReview => {
+            const stock = stocks.find((item) => item.id === review.stockId);
+
+            if (!stock) {
+              throw new Error(`Stock not found for review ${review.id}`);
+            }
+
+            return {
+              id: review.id,
+              ticker: stock.ticker,
+              stockNameZh: stock.nameZh,
+              score: review.score,
+              comment: review.comment,
+              updatedAt: review.updatedAt
+            };
+          });
       }
     },
     stocks: {
@@ -140,6 +167,9 @@ export const createMemoryRepositories = (): AppRepositories => {
         reviews.push(review);
         recomputeAggregate(input.stockId);
         return review;
+      },
+      async findByStockAndUser(stockId, userId) {
+        return reviews.find((review) => review.stockId === stockId && review.userId === userId) ?? null;
       }
     }
   };

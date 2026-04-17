@@ -1,8 +1,9 @@
-export const App = () => {
-  return (
-    <main>
-      <h1>Rate My Stocks</h1>
-      <p>为中国 A 股评分</p>
-    </main>
-  );
-};
+import { RouterProvider } from "react-router-dom";
+import { AppProviders } from "./providers";
+import { router } from "./router";
+
+export const App = () => (
+  <AppProviders>
+    <RouterProvider router={router} />
+  </AppProviders>
+);

@@ -1,13 +1,36 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 describe("App", () => {
-  it("renders the bilingual product heading", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation((message: unknown) => {
+      if (typeof message === "string" && message.includes("React Router Future Flag Warning")) {
+        return;
+      }
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders the routed shell after bootstrap", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          topRated: [],
+          recentlyActive: []
+        })
+      }))
+    );
+
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: /Rate My Stocks/i })).toBeInTheDocument();
-    expect(screen.getByText("为中国 A 股评分")).toBeInTheDocument();
+    expect(await screen.findByText(/Rate My Stocks/i)).toBeInTheDocument();
   });
 });

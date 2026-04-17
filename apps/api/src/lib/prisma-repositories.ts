@@ -1,5 +1,11 @@
 import { Prisma, type PrismaClient, type Review, type Stock, type User } from "@prisma/client";
-import type { AppRepositories, ReviewRecord, StockRecord, UserRecord } from "./repositories.js";
+import type {
+  AppRepositories,
+  ReviewRecord,
+  StockRecord,
+  UserProfileReview,
+  UserRecord
+} from "./repositories.js";
 
 const mapUser = (user: User | null): UserRecord | null => {
   if (!user) {
@@ -60,6 +66,24 @@ export const createPrismaRepositories = (db: PrismaClient): AppRepositories => (
       const user = await db.user.create({ data: input });
 
       return mapUser(user) as UserRecord;
+    },
+    async listReviews(userId) {
+      const reviews = await db.review.findMany({
+        where: { userId },
+        include: { stock: true },
+        orderBy: { updatedAt: "desc" }
+      });
+
+      return reviews.map(
+        (review): UserProfileReview => ({
+          id: review.id,
+          ticker: review.stock.ticker,
+          stockNameZh: review.stock.nameZh,
+          score: Number(review.score),
+          comment: review.comment,
+          updatedAt: review.updatedAt.toISOString()
+        })
+      );
     }
   },
   stocks: {
@@ -176,6 +200,18 @@ export const createPrismaRepositories = (db: PrismaClient): AppRepositories => (
       });
 
       return mapReview(review) as ReviewRecord;
+    },
+    async findByStockAndUser(stockId, userId) {
+      const review = await db.review.findUnique({
+        where: {
+          userId_stockId: {
+            stockId,
+            userId
+          }
+        }
+      });
+
+      return mapReview(review);
     }
   }
 });
