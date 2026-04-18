@@ -1,0 +1,19 @@
+{
+  "name": "ratemystocks",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "npm run prisma:generate",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:api": "npm run dev --workspace @ratemystocks/api",
+    "dev:web": "npm run dev --workspace @ratemystocks/web",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:seed": "npm run prisma:seed --workspace @ratemystocks/api",
+    "prisma:generate": "npm run prisma:generate --workspace @ratemystocks/api"
+  }
+}
